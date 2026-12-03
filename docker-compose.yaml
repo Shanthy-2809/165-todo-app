@@ -1,0 +1,57 @@
+
+services:
+  mysql:
+    image: mysql:lts
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  redis:
+    profiles: ["redis"]
+    image: redis/redis-stack:7.2.0-v14
+    container_name: redis
+    ports:
+      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:8001:8001"
+    environment:
+      REDIS_ARGS: "--requirepass ${REDIS_PASSWORD} --save 20 1 --loglevel warning"
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+    volumes:
+      - redis_data:/data
+      # The image entrypoint loads its config only from /redis-stack.conf
+      - ./conf/redis-stack.conf:/redis-stack.conf:ro
+
+  mongo:
+    profiles: ["mongo"]
+    image: mongo:8.0.6
+    container_name: mongo
+    hostname: mongodb
+    restart: always
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+      # Backups (mongodump output) end up here
+      - ./data/mongo:/backupdb
+      # Scripts in this folder run once, on the first start of an empty volume (e.g. mongo-init.js)
+      - ./data/mongo-init:/docker-entrypoint-initdb.d:ro
+
+
+volumes:
+  db_data:
+    driver: local
+  redis_data:
+    driver: local
+  mongo_data:
+    driver: local
