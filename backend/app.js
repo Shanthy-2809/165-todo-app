@@ -1,17 +1,13 @@
 // app.js
 const express = require('express');
 const path = require('path');
-const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
 
-// Load env vars (path relative to this file, so it works from any folder)
-process.loadEnvFile(path.join(__dirname, '.env'));
+// Load env vars
+process.loadEnvFile('./.env');
 
-if (process.env.NODE_ENV !== 'test' && !process.env.JWT_SECRET) {
-  throw new Error('Missing JWT_SECRET environment variable (see .env.example)');
-}
-
-const { sequelize: db } = require('./config/database');
-const { initModels } = require('./models');
+const { connectDB, disconnectDB, mongoose } = require('./config/database');
+const models = require('./models');
 const router = require('./routes');
 
 const PORT = process.env.PORT || '3000';
@@ -25,19 +21,11 @@ function createApp() {
 
   app = express();
 
-  // Security headers. HSTS and upgrade-insecure-requests are off because students run
-  // the app over plain http on localhost (enable them when deploying behind https).
-  app.use(
-    helmet({
-      hsts: false,
-      contentSecurityPolicy: { directives: { 'upgrade-insecure-requests': null } }
-    })
-  );
-
-  // Serve the built frontend (npm run build in frontend/)
-  app.use(express.static(path.join(__dirname, '../frontend/dist')));
+  // Serve frontend static files (useful in dev/prod, skipped in tests if you want)
+  app.use(express.static(path.join(__dirname, '../dist')));
 
   app.use(express.json());
+  app.use(cookieParser());
 
   // API routes
   app.use(router);
@@ -48,24 +36,9 @@ function createApp() {
     app.use('/test', testApi);
   }
 
-  // Unknown API route: answer with JSON, not with the SPA page
-  app.use('/api', (req, res) => {
-    res.status(404).json({ message: 'Route introuvable' });
-  });
-
   // Fallback to SPA index
-  app.get('/{*splat}', (req, res) => {
-    res.sendFile(path.join(__dirname, '../frontend/dist/index.html'));
-  });
-
-  // Error handler (must be last, 4 arguments). Express 5 sends async errors here.
-  // eslint-disable-next-line no-unused-vars
-  app.use((err, req, res, next) => {
-    console.error('ERROR: ', err);
-    if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({ message: 'JSON invalide' });
-    }
-    return res.status(500).json({ message: 'Erreur serveur' });
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../dist/index.html'));
   });
 
   return app;
@@ -81,14 +54,11 @@ async function initApp(options = {}) {
 
   const theApp = createApp();
 
-  await db.authenticate();
+  // Connect to MongoDB
+  await connectDB();
 
-  // Initialize all models & expose to controllers
-  const models = initModels(db);
+  // Expose models to controllers
   theApp.locals.models = models;
-
-  // Sync schema (or run migrations if you prefer)
-  await db.sync();
 
   if (listen) {
     server = theApp.listen(port, () => {
@@ -96,7 +66,7 @@ async function initApp(options = {}) {
     });
   }
 
-  return { app: theApp, server, db };
+  return { app: theApp, server, db: mongoose };
 }
 
 /** Gracefully stop the server (useful in tests) */
@@ -105,6 +75,9 @@ async function stopApp() {
     await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     server = undefined;
   }
+  
+  // Disconnect from MongoDB
+  await disconnectDB();
 }
 
 module.exports = { createApp, initApp, stopApp };
