@@ -40,6 +40,9 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_APP_BACKEND_PASSWORD: ${MONGO_APP_BACKEND_PASSWORD}
+      MONGO_ADMIN_APP_PASSWORD: ${MONGO_ADMIN_APP_PASSWORD}
+      MONGO_BACKUP_PASSWORD: ${MONGO_BACKUP_PASSWORD}
     volumes:
       - mongo_data:/data/db
       # Backups (mongodump output) end up here
