@@ -38,7 +38,7 @@ const userSchema = new mongoose.Schema({
   }
 }, {
   // Génération automatique de createdAt et updatedAt
-  timestamps: true,
+  timestamps: false,
 
   // Désactivation du champ de version __v
   versionKey: false

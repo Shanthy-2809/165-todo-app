@@ -23,7 +23,7 @@ const todoSchema = new mongoose.Schema({
     required: true
   }
 }, {
-  timestamps: true,
+  timestamps: false,
   versionKey: false,
 
   // Conservation du format JSON attendu par le frontend
