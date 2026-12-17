@@ -28,7 +28,7 @@ const userSchema = new mongoose.Schema({
     default: null,
     // Vérification que le code postal est un entier
     validate: {
-      validator: Number.isInteger,
+      validator: (value) => value === null || Number.isInteger(value),
       message: 'Le code postal doit être un entier'
     }
   },
