@@ -1,29 +1,48 @@
-module.exports = (sequelize, DataTypes) => {
-  const User = sequelize.define('user', {
-    email: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      unique: true,
-      validate: {
-        isEmail: true
-      }
-    },
-    password: {
-      type: DataTypes.STRING,
-      allowNull: false
-    },
-    name: {
-      type: DataTypes.STRING
-    },
-    address: {
-      type: DataTypes.STRING
-    },
-    zip: {
-      type: DataTypes.INTEGER
-    },
-    location: {
-      type: DataTypes.STRING
+const mongoose = require('mongoose');
+
+// Définition de la structure des documents de la collection users
+const userSchema = new mongoose.Schema({
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    // Vérification du format de l'adresse email
+    match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  },
+  password: {
+    type: String,
+    required: true
+  },
+
+  // Informations personnelles facultatives
+  name: {
+    type: String,
+    default: null
+  },
+  address: {
+    type: String,
+    default: null
+  },
+  zip: {
+    type: Number,
+    default: null,
+    // Vérification que le code postal est un entier
+    validate: {
+      validator: Number.isInteger,
+      message: 'Le code postal doit être un entier'
     }
-  });
-  return User;
-};
+  },
+  location: {
+    type: String,
+    default: null
+  }
+}, {
+  // Génération automatique de createdAt et updatedAt
+  timestamps: true,
+
+  // Désactivation du champ de version __v
+  versionKey: false
+});
+
+// Création et exportation du modèle User
+module.exports = mongoose.model('User', userSchema);
