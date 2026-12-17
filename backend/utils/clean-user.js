@@ -1,7 +1,16 @@
-// Remove the password hash from a user before sending it to the client
+// Préparation des données utilisateur avant leur envoi au frontend
 const cleanUser = (user) => {
-  // eslint-disable-next-line no-unused-vars
-  const { password, ...cleanedUser } = user.get({ plain: true });
+  // Conversion du document Mongoose en objet JavaScript
+  const cleanedUser = user.toObject();
+
+  // Conservation du champ id attendu par le frontend
+  cleanedUser.id = cleanedUser._id.toString();
+
+  // Suppression des champs sensibles et techniques
+  delete cleanedUser.password;
+  delete cleanedUser._id;
+  delete cleanedUser.__v;
+
   return cleanedUser;
 };
 
