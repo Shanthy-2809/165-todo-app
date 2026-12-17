@@ -1,13 +1,6 @@
-const { DataTypes } = require('sequelize');
+// Importation des modèles Mongoose
+const User = require('./user.model');
+const Todo = require('./todo.model');
 
-const UserModel = require('./user.model');
-const TodoModel = require('./todo.model');
-
-function initModels(sequelize) {
-  const User = UserModel(sequelize, DataTypes);
-  const Todo = TodoModel(sequelize, DataTypes);
-
-  return { User, Todo };
-}
-
-module.exports = { initModels };
+// Exportation des modèles pour les contrôleurs
+module.exports = { User, Todo };
